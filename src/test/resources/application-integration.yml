@@ -1,0 +1,62 @@
+spring:
+  datasource:
+    primary:
+      url: jdbc:h2:mem:integration_primary;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+      driver-class-name: org.h2.Driver
+      username: sa
+      password: 
+    secondary:
+      url: jdbc:h2:mem:integration_secondary;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+      driver-class-name: org.h2.Driver
+      username: sa
+      password: 
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+# Test-specific configuration
+sequence:
+  buffer:
+    default-step: 100
+    refresh-threshold: 10
+    cache-levels: 3
+  
+  failover:
+    enabled: true
+    health-check-interval: 1000
+    retry-attempts: 2
+  
+  set:
+    enabled: true
+    default-set-id: 1
+  
+  load-test:
+    enabled: true
+    time-offset-days: 8000
+
+business:
+  types:
+    - name: ORDER
+      code: "01"
+      description: "Order sequence"
+      step: 100
+    - name: PAYMENT
+      code: "02"
+      description: "Payment sequence"
+      step: 50
+    - name: REFUND
+      code: "03"
+      description: "Refund sequence"
+      step: 20
+    - name: USER
+      code: "04"
+      description: "User sequence"
+      step: 10
+
+logging:
+  level:
+    com.sequencegen: DEBUG
+    org.springframework.web: WARN
+    org.hibernate: WARN

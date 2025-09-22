@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sequence-generator-config
+  namespace: sequence-generator
+data:
+  application.yml: |
+    server:
+      port: 8080
+    
+    spring:
+      profiles:
+        active: k8s
+      datasource:
+        primary:
+          url: jdbc:h2:mem:primary_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+          driver-class-name: org.h2.Driver
+          username: sa
+          password: 
+        secondary:
+          url: jdbc:h2:mem:secondary_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+          driver-class-name: org.h2.Driver
+          username: sa
+          password: 
+      jpa:
+        hibernate:
+          ddl-auto: create-drop
+        show-sql: false
+        database-platform: org.hibernate.dialect.H2Dialect
+      h2:
+        console:
+          enabled: false
+    
+    sequence:
+      load-test:
+        enabled: true
+        time-offset-days: 8000
+      set:
+        enabled: true
+      buffer:
+        default-size: 1000
+        refresh-threshold: 0.8
+    
+    logging:
+      level:
+        com.sequencegen: INFO
+        org.springframework: WARN
+        org.hibernate: WARN

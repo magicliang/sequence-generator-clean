@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sequence-generator
+  namespace: sequence-generator
+  labels:
+    app: sequence-generator
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sequence-generator
+  template:
+    metadata:
+      labels:
+        app: sequence-generator
+    spec:
+      containers:
+      - name: sequence-generator
+        image: sequence-generator:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: "k8s"
+        - name: SEQUENCE_LOAD_TEST_ENABLED
+          value: "true"
+        - name: SEQUENCE_SET_ENABLED
+          value: "true"
+        volumeMounts:
+        - name: config-volume
+          mountPath: /app/config
+          readOnly: true
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/v1/sequences/health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/v1/sequences/health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+      volumes:
+      - name: config-volume
+        configMap:
+          name: sequence-generator-config
+      restartPolicy: Always
