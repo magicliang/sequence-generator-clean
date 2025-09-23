@@ -121,8 +121,8 @@ class SequenceGeneratorServiceTest {
 
         when(businessTypeService.getBusinessType("ORDER")).thenReturn(orderBusinessType);
         when(sequenceBuffer.getBuffer(anyString())).thenReturn(mockBufferSegment);
-        when(mockBufferSegment.getNextValue()).thenReturn(null).thenReturn(10001L);
-        when(mockBufferSegment.needsRefresh()).thenReturn(true).thenReturn(false);
+        when(mockBufferSegment.getNextValue()).thenReturn(null, 10001L);
+        lenient().when(mockBufferSegment.needsRefresh()).thenReturn(true);
         when(mockBufferSegment.getSequenceName()).thenReturn("TEST_SEQUENCE");
         when(sequenceManager.getNextSequenceRange(anyString(), anyString(), anyInt()))
                 .thenReturn(testSequenceEntity);
@@ -146,8 +146,8 @@ class SequenceGeneratorServiceTest {
 
         when(businessTypeService.getBusinessType("ORDER")).thenReturn(orderBusinessType);
         when(sequenceBuffer.getBuffer(anyString())).thenReturn(mockBufferSegment);
-        when(mockBufferSegment.getNextValue()).thenReturn(null).thenReturn(10001L);
-        when(mockBufferSegment.needsRefresh()).thenReturn(true).thenReturn(false);
+        when(mockBufferSegment.getNextValue()).thenReturn(null, null, 10001L);
+        lenient().when(mockBufferSegment.needsRefresh()).thenReturn(true);
         when(mockBufferSegment.getSequenceName()).thenReturn("TEST_SEQUENCE");
         when(sequenceManager.getNextSequenceRange(anyString(), anyString(), anyInt()))
                 .thenReturn(testSequenceEntity);
@@ -158,7 +158,7 @@ class SequenceGeneratorServiceTest {
         // Then
         assertTrue(response.isSuccess());
         assertNotNull(response.getSequenceId());
-        verify(sequenceManager).getNextSequenceRange(anyString(), eq("ORDER"), eq(1000));
+        verify(sequenceManager, atLeastOnce()).getNextSequenceRange(anyString(), eq("ORDER"), eq(1000));
     }
 
     @Test
@@ -198,10 +198,12 @@ class SequenceGeneratorServiceTest {
                 .batchSize(3)
                 .build();
 
+        // Mock business type service to return null on second call
         when(businessTypeService.getBusinessType("ORDER"))
                 .thenReturn(orderBusinessType)
                 .thenReturn(null) // Second call fails
                 .thenReturn(orderBusinessType);
+        
         when(sequenceBuffer.getBuffer(anyString())).thenReturn(mockBufferSegment);
         when(mockBufferSegment.getNextValue()).thenReturn(10001L, 10003L);
         when(mockBufferSegment.needsRefresh()).thenReturn(false);
@@ -214,6 +216,10 @@ class SequenceGeneratorServiceTest {
         assertTrue(responses.get(0).isSuccess());
         assertFalse(responses.get(1).isSuccess());
         assertTrue(responses.get(2).isSuccess());
+        
+        // Verify error message for failed request
+        assertNotNull(responses.get(1).getErrorMessage());
+        assertTrue(responses.get(1).getErrorMessage().contains("Invalid business type"));
     }
 
     @Test
@@ -334,7 +340,7 @@ class SequenceGeneratorServiceTest {
         
         // Should contain business type code "01"
         assertTrue(sequenceStr.contains("01"));
-        // Should end with padded sequence number
-        assertTrue(sequenceStr.endsWith("0000000123"));
+        // Should contain set ID "01" and sequence number "00000123"
+        assertTrue(sequenceStr.contains("0100000123"));
     }
 }

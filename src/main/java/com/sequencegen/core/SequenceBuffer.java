@@ -22,29 +22,22 @@ import java.util.concurrent.locks.ReentrantLock;
 @Component
 public class SequenceBuffer {
 
-    private static final int CACHE_LEVELS = 3;
-    
-    // Three-level cache maps for rotation
-    private static final List<ConcurrentHashMap<String, BufferSegment>> CACHE_MAPS = 
-            Lists.newArrayList(
-                new ConcurrentHashMap<>(),
-                new ConcurrentHashMap<>(), 
-                new ConcurrentHashMap<>()
-            );
+    // Single cache map for all buffer segments
+    private static final ConcurrentHashMap<String, BufferSegment> CACHE_MAP = new ConcurrentHashMap<>();
 
     /**
      * Get buffer segment for sequence name
      */
     public BufferSegment getBuffer(String sequenceName) {
-        long currentTime = System.currentTimeMillis();
-        int cacheIndex = (int) (currentTime % CACHE_LEVELS);
-        
-        ConcurrentHashMap<String, BufferSegment> cacheMap = CACHE_MAPS.get(cacheIndex);
-        
-        return cacheMap.computeIfAbsent(sequenceName, key -> {
-            log.debug("Creating new buffer segment for sequence: {}", key);
-            return new BufferSegment(key);
-        });
+        try {
+            return CACHE_MAP.computeIfAbsent(sequenceName, key -> {
+                log.debug("Creating new buffer segment for sequence: {}", key);
+                return new BufferSegment(key);
+            });
+        } catch (Exception e) {
+            log.error("Buffer error for sequence: {}", sequenceName, e);
+            throw new RuntimeException("Buffer error", e);
+        }
     }
 
     /**
@@ -69,15 +62,31 @@ public class SequenceBuffer {
          * Get next sequence value
          */
         public Long getNextValue() {
-            long current = currentValue.incrementAndGet();
+            if (needRefresh && maxValue == 0) {
+                // Buffer not initialized yet
+                return null;
+            }
             
-            if (current > maxValue) {
+            long current = currentValue.get();
+            
+            // Check if we can get a value before incrementing
+            if (current >= maxValue) {
                 // Buffer exhausted, need refresh
                 setNeedRefresh(true);
                 return null;
             }
             
-            return current;
+            // Atomically increment and return the new value
+            long nextValue = currentValue.incrementAndGet();
+            
+            // Double check after increment
+            if (nextValue > maxValue) {
+                // Buffer exhausted, need refresh
+                setNeedRefresh(true);
+                return null;
+            }
+            
+            return nextValue;
         }
 
         /**

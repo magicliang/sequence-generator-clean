@@ -107,10 +107,10 @@ public class SequenceGeneratorService {
         Long value = buffer.getNextValue();
         
         if (value == null || buffer.needsRefresh()) {
-            // Buffer needs refresh
-            refreshBufferAsync(buffer, businessType);
+            // Buffer needs refresh - do it synchronously for reliability
+            refreshBuffer(buffer, businessType);
             
-            // Try again after refresh trigger
+            // Try again after refresh
             value = buffer.getNextValue();
             if (value == null) {
                 // Fallback: get directly from database
@@ -122,26 +122,25 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Refresh buffer asynchronously
+     * Refresh buffer synchronously
      */
-    private void refreshBufferAsync(SequenceBuffer.BufferSegment buffer, BusinessType businessType) {
-        CompletableFuture.runAsync(() -> {
-            try {
-                SequenceEntity entity = sequenceManager.getNextSequenceRange(
-                        buffer.getSequenceName(), 
-                        businessType.getName(), 
-                        businessType.getStep()
-                );
-                
-                long newStart = entity.getCurrentValue() - entity.getStepSize();
-                long newEnd = entity.getCurrentValue();
-                
-                buffer.refreshBuffer(newStart, newEnd);
-                
-            } catch (Exception e) {
-                log.error("Failed to refresh buffer for: {}", buffer.getSequenceName(), e);
-            }
-        });
+    private void refreshBuffer(SequenceBuffer.BufferSegment buffer, BusinessType businessType) {
+        try {
+            SequenceEntity entity = sequenceManager.getNextSequenceRange(
+                    buffer.getSequenceName(), 
+                    businessType.getName(), 
+                    businessType.getStep()
+            );
+            
+            long newStart = entity.getCurrentValue() - entity.getStepSize();
+            long newEnd = entity.getCurrentValue();
+            
+            buffer.refreshBuffer(newStart, newEnd);
+            
+        } catch (Exception e) {
+            log.error("Failed to refresh buffer for: {}", buffer.getSequenceName(), e);
+            throw e; // Re-throw to allow fallback handling
+        }
     }
 
     /**
@@ -186,20 +185,19 @@ public class SequenceGeneratorService {
      * Format final sequence number
      */
     private Long formatSequenceNumber(Long sequenceValue, SequenceRequest request, BusinessType businessType) {
-        // Simplified format to avoid Long overflow
         // Format: [BusinessTypeCode][SetId][SequenceValue]
-        long result = 0;
-        
-        // Business type code (1-4)
-        result += Integer.parseInt(businessType.getCode()) * 1000000000000L;
-        
-        // Set ID (0-99)
+        String businessCode = businessType.getCode();
         int setId = (setEnabled && request.getSetId() != null) ? request.getSetId() : 0;
-        result += setId * 10000000000L;
         
-        // Sequence value (limited to avoid overflow)
-        result += sequenceValue % 10000000000L;
+        // Use a simpler format to avoid overflow: businessCode + setId + last 8 digits of sequence
+        String sequenceStr = String.format("%s%02d%08d", businessCode, setId, sequenceValue % 100000000L);
         
-        return result;
+        try {
+            return Long.parseLong(sequenceStr);
+        } catch (NumberFormatException e) {
+            // Fallback: return original sequence value if formatting fails
+            log.warn("Failed to format sequence number, using original value: {}", sequenceValue);
+            return sequenceValue;
+        }
     }
 }
