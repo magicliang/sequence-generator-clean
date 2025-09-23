@@ -37,7 +37,7 @@ public interface SequenceRepository extends JpaRepository<SequenceEntity, Long> 
     @Transactional
     @Query("UPDATE SequenceEntity s SET s.currentValue = s.currentValue + :increment, s.updatedTime = :updateTime WHERE s.sequenceName = :sequenceName")
     int updateCurrentValueWithIncrement(@Param("sequenceName") String sequenceName, 
-                                       @Param("increment") Integer increment,
+                                       @Param("increment") Long increment,
                                        @Param("updateTime") LocalDateTime updateTime);
 
     /**

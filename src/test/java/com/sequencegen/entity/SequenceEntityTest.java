@@ -46,7 +46,7 @@ class SequenceEntityTest {
         assertNull(entity.getCurrentValue());
         assertNull(entity.getStepSize());
         assertNull(entity.getBusinessType());
-        assertNull(entity.getIsActive());
+        assertTrue(entity.getIsActive()); // Default value is true as per entity definition
         assertNull(entity.getId());
         assertNull(entity.getSetId());
     }

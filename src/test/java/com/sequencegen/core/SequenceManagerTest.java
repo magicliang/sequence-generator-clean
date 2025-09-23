@@ -154,8 +154,6 @@ class SequenceManagerTest {
         String businessType = "ORDER";
         Integer stepSize = 1000;
 
-        when(sequenceRepository.updateCurrentValue(eq(sequenceName), any(LocalDateTime.class)))
-                .thenReturn(0);
         when(sequenceRepository.save(any(SequenceEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -180,12 +178,19 @@ class SequenceManagerTest {
         String businessType = "ORDER";
         Integer stepSize = 1000;
 
-        when(sequenceRepository.updateCurrentValue(eq(sequenceName), any(LocalDateTime.class)))
-                .thenReturn(0);
+        // Create a sequence entity with the correct name for this test
+        SequenceEntity concurrentSequence = new SequenceEntity();
+        concurrentSequence.setId(2L);
+        concurrentSequence.setSequenceName(sequenceName);
+        concurrentSequence.setCurrentValue(11000L);
+        concurrentSequence.setStepSize(stepSize);
+        concurrentSequence.setBusinessType(businessType);
+        concurrentSequence.setIsActive(true);
+
         when(sequenceRepository.save(any(SequenceEntity.class)))
                 .thenThrow(new DataAccessException("Duplicate key") {});
         when(sequenceRepository.findBySequenceName(sequenceName))
-                .thenReturn(Optional.of(testSequence));
+                .thenReturn(Optional.of(concurrentSequence));
 
         // When
         SequenceEntity result = sequenceManager.createNewSequence(sequenceName, businessType, stepSize, true);
@@ -256,8 +261,6 @@ class SequenceManagerTest {
         String businessType = "ORDER";
         Integer stepSize = null; // Not provided
 
-        when(sequenceRepository.updateCurrentValue(eq(sequenceName), any(LocalDateTime.class)))
-                .thenReturn(0);
         when(sequenceRepository.save(any(SequenceEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

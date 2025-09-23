@@ -122,7 +122,7 @@ class SequenceGeneratorServiceTest {
         when(businessTypeService.getBusinessType("ORDER")).thenReturn(orderBusinessType);
         when(sequenceBuffer.getBuffer(anyString())).thenReturn(mockBufferSegment);
         when(mockBufferSegment.getNextValue()).thenReturn(null).thenReturn(10001L);
-        when(mockBufferSegment.needsRefresh()).thenReturn(true);
+        when(mockBufferSegment.needsRefresh()).thenReturn(true).thenReturn(false);
         when(mockBufferSegment.getSequenceName()).thenReturn("TEST_SEQUENCE");
         when(sequenceManager.getNextSequenceRange(anyString(), anyString(), anyInt()))
                 .thenReturn(testSequenceEntity);
@@ -146,8 +146,8 @@ class SequenceGeneratorServiceTest {
 
         when(businessTypeService.getBusinessType("ORDER")).thenReturn(orderBusinessType);
         when(sequenceBuffer.getBuffer(anyString())).thenReturn(mockBufferSegment);
-        when(mockBufferSegment.getNextValue()).thenReturn(null);
-        when(mockBufferSegment.needsRefresh()).thenReturn(true);
+        when(mockBufferSegment.getNextValue()).thenReturn(null).thenReturn(10001L);
+        when(mockBufferSegment.needsRefresh()).thenReturn(true).thenReturn(false);
         when(mockBufferSegment.getSequenceName()).thenReturn("TEST_SEQUENCE");
         when(sequenceManager.getNextSequenceRange(anyString(), anyString(), anyInt()))
                 .thenReturn(testSequenceEntity);
