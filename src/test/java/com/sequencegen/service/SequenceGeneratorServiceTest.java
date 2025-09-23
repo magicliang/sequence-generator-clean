@@ -107,7 +107,7 @@ class SequenceGeneratorServiceTest {
         assertFalse(response.isSuccess());
         assertNull(response.getSequenceId());
         assertNotNull(response.getErrorMessage());
-        assertTrue(response.getErrorMessage().contains("Invalid business type"));
+        assertTrue(response.getErrorMessage().contains("无效的业务类型"));
     }
 
     @Test
@@ -219,7 +219,7 @@ class SequenceGeneratorServiceTest {
         
         // Verify error message for failed request
         assertNotNull(responses.get(1).getErrorMessage());
-        assertTrue(responses.get(1).getErrorMessage().contains("Invalid business type"));
+        assertTrue(responses.get(1).getErrorMessage().contains("无效的业务类型"));
     }
 
     @Test

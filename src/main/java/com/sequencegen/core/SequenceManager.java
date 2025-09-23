@@ -13,13 +13,13 @@ import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Core sequence manager with dual-database failover support
+ * 核心序列管理器，支持双数据库故障转移
  * 
- * Features:
- * - Automatic failover between primary and secondary databases
- * - Atomic sequence range allocation
- * - Database health monitoring
- * - Transaction isolation for sequence operations
+ * 特性：
+ * - 主数据库和备用数据库之间的自动故障转移
+ * - 原子性序列范围分配
+ * - 数据库健康监控
+ * - 序列操作的事务隔离
  */
 @Slf4j
 @Component
@@ -28,29 +28,29 @@ public class SequenceManager {
     @Autowired
     private SequenceRepository sequenceRepository;
 
-    // Database selection state
+    // 数据库选择状态
     private static final AtomicBoolean usePrimaryDB = new AtomicBoolean(true);
 
-    // Initial values for different databases to avoid conflicts
+    // 不同数据库的初始值，避免冲突
     private static final long PRIMARY_DB_INIT = 10_000_000L;
     private static final long SECONDARY_DB_INIT = 20_000_000L;
     private static final int DEFAULT_STEP = 1000;
 
     /**
-     * Get next sequence range with failover support
+     * 获取下一个序列范围，支持故障转移
      */
     public SequenceEntity getNextSequenceRange(String sequenceName, String businessType, Integer stepSize) {
-        // Try primary database first
+        // 首先尝试主数据库
         boolean currentDB = usePrimaryDB.get();
         
         try {
             setCurrentDatabase(currentDB);
             return getSequenceRange(sequenceName, businessType, stepSize, currentDB);
         } catch (Exception e) {
-            log.warn("Failed to get sequence from {} database, switching to backup", 
-                    currentDB ? "primary" : "secondary", e);
+            log.warn("从{}数据库获取序列失败，切换到备用数据库", 
+                    currentDB ? "主" : "备用", e);
             
-            // Switch to backup database
+            // 切换到备用数据库
             currentDB = !currentDB;
             usePrimaryDB.set(currentDB);
             
@@ -58,8 +58,8 @@ public class SequenceManager {
                 setCurrentDatabase(currentDB);
                 return getSequenceRange(sequenceName, businessType, stepSize, currentDB);
             } catch (Exception backupException) {
-                log.error("Both databases failed for sequence: {}", sequenceName, backupException);
-                throw new RuntimeException("All databases unavailable", backupException);
+                log.error("序列{}的两个数据库都失败了", sequenceName, backupException);
+                throw new RuntimeException("所有数据库都不可用", backupException);
             }
         } finally {
             DatabaseConfig.DynamicDataSource.clearDataSource();
@@ -67,25 +67,25 @@ public class SequenceManager {
     }
 
     /**
-     * Get sequence range from specific database
+     * 从指定数据库获取序列范围
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public SequenceEntity getSequenceRange(String sequenceName, String businessType, Integer stepSize, boolean isPrimary) {
-        // Try to update existing sequence
+        // 尝试更新现有序列
         int updated = sequenceRepository.updateCurrentValue(sequenceName, LocalDateTime.now());
         
         if (updated > 0) {
-            // Successfully updated, return current state
+            // 更新成功，返回当前状态
             return sequenceRepository.findBySequenceName(sequenceName)
-                    .orElseThrow(() -> new RuntimeException("Sequence not found after update: " + sequenceName));
+                    .orElseThrow(() -> new RuntimeException("更新后未找到序列: " + sequenceName));
         } else {
-            // Sequence doesn't exist, create new one
+            // 序列不存在，创建新的
             return createNewSequence(sequenceName, businessType, stepSize, isPrimary);
         }
     }
 
     /**
-     * Create new sequence with appropriate initial value
+     * 使用适当的初始值创建新序列
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public SequenceEntity createNewSequence(String sequenceName, String businessType, Integer stepSize, boolean isPrimary) {
@@ -102,15 +102,15 @@ public class SequenceManager {
             
             return sequenceRepository.save(newSequence);
         } catch (Exception e) {
-            // Handle concurrent creation - another thread might have created it
-            log.info("Concurrent sequence creation detected for: {}", sequenceName);
+            // 处理并发创建 - 另一个线程可能已经创建了它
+            log.info("检测到序列并发创建: {}", sequenceName);
             return sequenceRepository.findBySequenceName(sequenceName)
-                    .orElseThrow(() -> new RuntimeException("Failed to create or find sequence: " + sequenceName));
+                    .orElseThrow(() -> new RuntimeException("创建或查找序列失败: " + sequenceName));
         }
     }
 
     /**
-     * Set current database for routing
+     * 设置用于路由的当前数据库
      */
     private void setCurrentDatabase(boolean usePrimary) {
         String dataSource = usePrimary ? DatabaseConfig.PRIMARY_DB : DatabaseConfig.SECONDARY_DB;
@@ -118,16 +118,16 @@ public class SequenceManager {
     }
 
     /**
-     * Check database health
+     * 检查数据库健康状态
      */
     public boolean isDatabaseHealthy(boolean isPrimary) {
         try {
             setCurrentDatabase(isPrimary);
-            sequenceRepository.count(); // Simple health check
+            sequenceRepository.count(); // 简单的健康检查
             return true;
         } catch (Exception e) {
-            log.warn("Database health check failed for {}: {}", 
-                    isPrimary ? "primary" : "secondary", e.getMessage());
+            log.warn("{}数据库健康检查失败: {}", 
+                    isPrimary ? "主" : "备用", e.getMessage());
             return false;
         } finally {
             DatabaseConfig.DynamicDataSource.clearDataSource();
@@ -135,20 +135,20 @@ public class SequenceManager {
     }
 
     /**
-     * Get current database status
+     * 获取当前数据库状态
      */
     public boolean isUsingPrimaryDB() {
         return usePrimaryDB.get();
     }
 
     /**
-     * Force switch database (for testing/maintenance)
+     * 强制切换数据库（用于测试/维护）
      */
     public void switchDatabase() {
         boolean current = usePrimaryDB.get();
         usePrimaryDB.set(!current);
-        log.info("Database switched from {} to {}", 
-                current ? "primary" : "secondary",
-                !current ? "primary" : "secondary");
+        log.info("数据库从{}切换到{}", 
+                current ? "主" : "备用",
+                !current ? "主" : "备用");
     }
 }

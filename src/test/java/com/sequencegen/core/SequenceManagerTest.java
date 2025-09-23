@@ -142,7 +142,7 @@ class SequenceManagerTest {
                 sequenceManager.getNextSequenceRange(sequenceName, businessType, stepSize);
             });
 
-            assertEquals("All databases unavailable", exception.getMessage());
+            assertEquals("所有数据库都不可用", exception.getMessage());
         }
     }
 

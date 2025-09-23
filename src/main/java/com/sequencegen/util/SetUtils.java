@@ -1,16 +1,16 @@
 package com.sequencegen.util;
 
 /**
- * Set-based deployment utilities
+ * 基于集合部署的工具
  */
 public class SetUtils {
 
     /**
-     * Get source code for sequence formatting
+     * 获取用于序列格式化的源代码
      */
     public static String getSourceCode(String source) {
         if (source == null || source.trim().isEmpty()) {
-            return "1"; // Default source
+            return "1"; // 默认源
         }
         
         switch (source.toUpperCase()) {
@@ -23,12 +23,12 @@ public class SetUtils {
             case "BATCH":
                 return "4";
             default:
-                return "9"; // Unknown source
+                return "9"; // 未知源
         }
     }
 
     /**
-     * Calculate set ID based on hash for load balancing
+     * 基于哈希计算集合ID以实现负载均衡
      */
     public static int calculateSetId(String input, int maxSets) {
         if (input == null || input.isEmpty()) {
@@ -40,7 +40,7 @@ public class SetUtils {
     }
 
     /**
-     * Validate set ID range
+     * 验证集合ID范围
      */
     public static boolean isValidSetId(Integer setId) {
         return setId != null && setId >= 1 && setId <= 99;

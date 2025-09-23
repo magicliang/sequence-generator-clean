@@ -8,7 +8,7 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * Sequence generation response
+ * 序列生成响应
  */
 @Data
 @Builder

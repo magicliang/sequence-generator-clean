@@ -10,23 +10,23 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * High-performance sequence buffer with multi-level caching
+ * 高性能序列缓冲区，支持多级缓存
  * 
- * Features:
- * - Three-level cache rotation based on timestamp
- * - Lock-free sequence generation in normal cases
- * - Asynchronous buffer refresh
- * - Thread-safe operations
+ * 特性：
+ * - 基于时间戳的三级缓存轮换
+ * - 正常情况下无锁序列生成
+ * - 异步缓冲区刷新
+ * - 线程安全操作
  */
 @Slf4j
 @Component
 public class SequenceBuffer {
 
-    // Single cache map for all buffer segments
+    // 所有缓冲区段的单一缓存映射
     private static final ConcurrentHashMap<String, BufferSegment> CACHE_MAP = new ConcurrentHashMap<>();
 
     /**
-     * Get buffer segment for sequence name
+     * 根据序列名获取缓冲区段
      */
     public BufferSegment getBuffer(String sequenceName) {
         try {
@@ -41,7 +41,7 @@ public class SequenceBuffer {
     }
 
     /**
-     * Buffer segment for a specific sequence
+     * 特定序列的缓冲区段
      */
     public static class BufferSegment {
         private final String sequenceName;
@@ -59,29 +59,29 @@ public class SequenceBuffer {
         }
 
         /**
-         * Get next sequence value
+         * 获取下一个序列值
          */
         public Long getNextValue() {
             if (needRefresh && maxValue == 0) {
-                // Buffer not initialized yet
+                // 缓冲区尚未初始化
                 return null;
             }
             
             long current = currentValue.get();
             
-            // Check if we can get a value before incrementing
+            // 在递增前检查是否可以获取值
             if (current >= maxValue) {
-                // Buffer exhausted, need refresh
+                // 缓冲区已耗尽，需要刷新
                 setNeedRefresh(true);
                 return null;
             }
             
-            // Atomically increment and return the new value
+            // 原子性递增并返回新值
             long nextValue = currentValue.incrementAndGet();
             
-            // Double check after increment
+            // 递增后再次检查
             if (nextValue > maxValue) {
-                // Buffer exhausted, need refresh
+                // 缓冲区已耗尽，需要刷新
                 setNeedRefresh(true);
                 return null;
             }
@@ -90,7 +90,7 @@ public class SequenceBuffer {
         }
 
         /**
-         * Refresh buffer with new range
+         * 使用新范围刷新缓冲区
          */
         public void refreshBuffer(long newCurrentValue, long newMaxValue) {
             if (refreshLock.tryLock()) {
@@ -99,7 +99,7 @@ public class SequenceBuffer {
                         this.currentValue.set(newCurrentValue);
                         this.maxValue = newMaxValue;
                         this.needRefresh = false;
-                        log.debug("Buffer refreshed for {}: [{}, {}]", 
+                        log.debug("缓冲区已刷新 {}: [{}, {}]", 
                                 sequenceName, newCurrentValue, newMaxValue);
                     }
                 } finally {
@@ -109,13 +109,13 @@ public class SequenceBuffer {
         }
 
         /**
-         * Check if buffer needs refresh
+         * 检查缓冲区是否需要刷新
          */
         public boolean needsRefresh() {
-            return needRefresh || (currentValue.get() + 100 > maxValue); // Refresh when 100 left
+            return needRefresh || (currentValue.get() + 100 > maxValue); // 剩余100个时刷新
         }
 
-        // Getters and setters
+        // 获取器和设置器
         public String getSequenceName() { return sequenceName; }
         public long getCurrentValue() { return currentValue.get(); }
         public long getMaxValue() { return maxValue; }

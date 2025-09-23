@@ -18,14 +18,14 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Main sequence generator service
+ * 主要的序列生成器服务
  * 
- * Features:
- * - Multi-business type support
- * - Set-based deployment support
- * - Load testing isolation
- * - High-performance buffer management
- * - Batch sequence generation
+ * 特性：
+ * - 多业务类型支持
+ * - 基于集合的部署支持
+ * - 负载测试隔离
+ * - 高性能缓冲区管理
+ * - 批量序列生成
  */
 @Slf4j
 @Service
@@ -47,23 +47,23 @@ public class SequenceGeneratorService {
     private boolean setEnabled;
 
     /**
-     * Generate single sequence number
+     * 生成单个序列号
      */
     public SequenceResponse generateSequence(SequenceRequest request) {
         try {
-            // Validate business type
+            // 验证业务类型
             BusinessType businessType = businessTypeService.getBusinessType(request.getBusinessType());
             if (businessType == null) {
-                throw new IllegalArgumentException("Invalid business type: " + request.getBusinessType());
+                throw new IllegalArgumentException("无效的业务类型: " + request.getBusinessType());
             }
 
-            // Build sequence name
+            // 构建序列名称
             String sequenceName = buildSequenceName(request, businessType);
             
-            // Get sequence from buffer
+            // 从缓冲区获取序列
             Long sequenceValue = getSequenceFromBuffer(sequenceName, businessType);
             
-            // Format final sequence number
+            // 格式化最终序列号
             Long finalSequence = formatSequenceNumber(sequenceValue, request, businessType);
 
             return SequenceResponse.builder()
@@ -83,7 +83,7 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Generate batch sequences
+     * 生成批量序列
      */
     public List<SequenceResponse> generateBatchSequences(SequenceRequest request) {
         List<SequenceResponse> responses = new ArrayList<>();
@@ -98,22 +98,22 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Get sequence from buffer with automatic refresh
+     * 从缓冲区获取序列，支持自动刷新
      */
     private Long getSequenceFromBuffer(String sequenceName, BusinessType businessType) {
         SequenceBuffer.BufferSegment buffer = sequenceBuffer.getBuffer(sequenceName);
         
-        // Try to get from buffer
+        // 尝试从缓冲区获取
         Long value = buffer.getNextValue();
         
         if (value == null || buffer.needsRefresh()) {
-            // Buffer needs refresh - do it synchronously for reliability
+            // 缓冲区需要刷新 - 为了可靠性同步执行
             refreshBuffer(buffer, businessType);
             
-            // Try again after refresh
+            // 刷新后再次尝试
             value = buffer.getNextValue();
             if (value == null) {
-                // Fallback: get directly from database
+                // 回退方案：直接从数据库获取
                 return getSequenceFromDatabase(sequenceName, businessType);
             }
         }
@@ -122,7 +122,7 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Refresh buffer synchronously
+     * 同步刷新缓冲区
      */
     private void refreshBuffer(SequenceBuffer.BufferSegment buffer, BusinessType businessType) {
         try {
@@ -138,13 +138,13 @@ public class SequenceGeneratorService {
             buffer.refreshBuffer(newStart, newEnd);
             
         } catch (Exception e) {
-            log.error("Failed to refresh buffer for: {}", buffer.getSequenceName(), e);
-            throw e; // Re-throw to allow fallback handling
+            log.error("刷新缓冲区失败: {}", buffer.getSequenceName(), e);
+            throw e; // 重新抛出以允许回退处理
         }
     }
 
     /**
-     * Get sequence directly from database (fallback)
+     * 直接从数据库获取序列（回退方案）
      */
     private Long getSequenceFromDatabase(String sequenceName, BusinessType businessType) {
         SequenceEntity entity = sequenceManager.getNextSequenceRange(
@@ -156,24 +156,24 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Build sequence name based on request parameters
+     * 根据请求参数构建序列名称
      */
     private String buildSequenceName(SequenceRequest request, BusinessType businessType) {
         StringBuilder nameBuilder = new StringBuilder();
         
-        // Add time prefix (with load test offset if needed)
+        // 添加时间前缀（如需要，包含负载测试偏移）
         long timePrefix = LoadTestUtils.getTimePrefix(loadTestEnabled);
         nameBuilder.append(timePrefix);
         
-        // Add business type code
+        // 添加业务类型代码
         nameBuilder.append("_").append(businessType.getCode());
         
-        // Add set ID if set-based deployment is enabled
+        // 如果启用了基于集合的部署，添加集合ID
         if (setEnabled && request.getSetId() != null) {
             nameBuilder.append("_SET").append(request.getSetId());
         }
         
-        // Add source identifier
+        // 添加源标识符
         if (request.getSource() != null) {
             nameBuilder.append("_").append(request.getSource());
         }
@@ -182,21 +182,21 @@ public class SequenceGeneratorService {
     }
 
     /**
-     * Format final sequence number
+     * 格式化最终序列号
      */
     private Long formatSequenceNumber(Long sequenceValue, SequenceRequest request, BusinessType businessType) {
-        // Format: [BusinessTypeCode][SetId][SequenceValue]
+        // 格式：[业务类型代码][集合ID][序列值]
         String businessCode = businessType.getCode();
         int setId = (setEnabled && request.getSetId() != null) ? request.getSetId() : 0;
         
-        // Use a simpler format to avoid overflow: businessCode + setId + last 8 digits of sequence
+        // 使用更简单的格式避免溢出：业务代码 + 集合ID + 序列的后8位数字
         String sequenceStr = String.format("%s%02d%08d", businessCode, setId, sequenceValue % 100000000L);
         
         try {
             return Long.parseLong(sequenceStr);
         } catch (NumberFormatException e) {
-            // Fallback: return original sequence value if formatting fails
-            log.warn("Failed to format sequence number, using original value: {}", sequenceValue);
+            // 回退方案：如果格式化失败，返回原始序列值
+            log.warn("格式化序列号失败，使用原始值: {}", sequenceValue);
             return sequenceValue;
         }
     }

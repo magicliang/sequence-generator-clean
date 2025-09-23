@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Load testing utilities for sequence isolation
+ * 用于序列隔离的负载测试工具
  */
 public class LoadTestUtils {
 
@@ -12,50 +12,50 @@ public class LoadTestUtils {
     private static final LocalDate EPOCH_DATE = LocalDate.of(1970, 1, 1);
 
     /**
-     * Get time prefix for sequence generation
-     * In load test mode, returns a date 8000 days in the past to avoid conflicts
+     * 获取序列生成的时间前缀
+     * 在负载测试模式下，返回8000天前的日期以避免冲突
      */
     public static long getTimePrefix(boolean isLoadTest) {
         LocalDate currentDate = LocalDate.now();
         
         if (isLoadTest && isLoadTestEnvironment()) {
-            // Offset by 8000 days for load testing isolation
+            // 为负载测试隔离偏移8000天
             currentDate = currentDate.minusDays(LOAD_TEST_OFFSET_DAYS);
         }
         
-        // Calculate days since epoch
+        // 计算自纪元以来的天数
         long daysSinceEpoch = ChronoUnit.DAYS.between(EPOCH_DATE, currentDate);
         
         return daysSinceEpoch;
     }
 
     /**
-     * Check if current environment is load testing
-     * This can be determined by system properties, environment variables, or other means
+     * 检查当前环境是否为负载测试
+     * 可以通过系统属性、环境变量或其他方式确定
      */
     private static boolean isLoadTestEnvironment() {
-        // Check system property
+        // 检查系统属性
         String loadTestFlag = System.getProperty("load.test.mode");
         if ("true".equalsIgnoreCase(loadTestFlag)) {
             return true;
         }
         
-        // Check environment variable
+        // 检查环境变量
         String envFlag = System.getenv("LOAD_TEST_MODE");
         if ("true".equalsIgnoreCase(envFlag)) {
             return true;
         }
         
-        // Check thread name (common in load testing frameworks)
+        // 检查线程名称（在负载测试框架中常见）
         String threadName = Thread.currentThread().getName();
         return threadName.contains("load-test") || threadName.contains("stress-test");
     }
 
     /**
-     * Get formatted date string for sequence naming
+     * 获取用于序列命名的格式化日期字符串
      */
     public static String getDateString(boolean isLoadTest) {
         long timePrefix = getTimePrefix(isLoadTest);
-        return String.format("%05d", timePrefix); // 5-digit format
+        return String.format("%05d", timePrefix); // 5位数格式
     }
 }

@@ -13,7 +13,7 @@ import javax.validation.Valid;
 import java.util.List;
 
 /**
- * REST API controller for sequence generation
+ * 序列生成的REST API控制器
  */
 @Slf4j
 @RestController
@@ -25,7 +25,7 @@ public class SequenceController {
     private SequenceGeneratorService sequenceGeneratorService;
 
     /**
-     * Generate single sequence number
+     * 生成单个序列号
      */
     @PostMapping("/generate")
     public ResponseEntity<SequenceResponse> generateSequence(@Valid @RequestBody SequenceRequest request) {
@@ -41,7 +41,7 @@ public class SequenceController {
     }
 
     /**
-     * Generate batch sequences
+     * 生成批量序列
      */
     @PostMapping("/batch")
     public ResponseEntity<List<SequenceResponse>> generateBatchSequences(@Valid @RequestBody SequenceRequest request) {
@@ -53,7 +53,7 @@ public class SequenceController {
     }
 
     /**
-     * Health check endpoint
+     * 健康检查端点
      */
     @GetMapping("/health")
     public ResponseEntity<String> health() {

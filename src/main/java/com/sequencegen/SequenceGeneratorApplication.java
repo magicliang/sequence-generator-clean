@@ -5,14 +5,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Sequence Generator Application
+ * 序列生成器应用程序
  * 
- * A high-performance distributed sequence generator supporting:
- * - Multi-business type sequences
- * - High availability with dual-database failover
- * - Set-based deployment support
- * - Load testing isolation
- * - In-memory buffer optimization
+ * 高性能分布式序列生成器，支持：
+ * - 多业务类型序列
+ * - 双数据库故障转移的高可用性
+ * - 基于集合的部署支持
+ * - 负载测试隔离
+ * - 内存缓冲区优化
  */
 @SpringBootApplication
 @EnableScheduling

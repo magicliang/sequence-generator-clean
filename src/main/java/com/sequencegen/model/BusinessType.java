@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 /**
- * Business type configuration
+ * 业务类型配置
  */
 @Data
 @NoArgsConstructor

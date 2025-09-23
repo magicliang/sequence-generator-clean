@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Business type management service
+ * 业务类型管理服务
  */
 @Service
 @ConfigurationProperties(prefix = "business")
@@ -36,7 +36,7 @@ public class BusinessTypeService {
         return types;
     }
 
-    // Getters and setters for configuration binding
+    // 用于配置绑定的获取器和设置器
     public List<BusinessType> getTypes() {
         return types;
     }

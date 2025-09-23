@@ -12,18 +12,18 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
- * Repository for sequence operations
+ * 序列操作的仓库
  */
 @Repository
 public interface SequenceRepository extends JpaRepository<SequenceEntity, Long> {
 
     /**
-     * Find sequence by name
+     * 根据名称查找序列
      */
     Optional<SequenceEntity> findBySequenceName(String sequenceName);
 
     /**
-     * Update current value atomically
+     * 原子性更新当前值
      */
     @Modifying
     @Transactional
@@ -31,7 +31,7 @@ public interface SequenceRepository extends JpaRepository<SequenceEntity, Long> 
     int updateCurrentValue(@Param("sequenceName") String sequenceName, @Param("updateTime") LocalDateTime updateTime);
 
     /**
-     * Update current value with specific increment
+     * 使用指定增量更新当前值
      */
     @Modifying
     @Transactional
@@ -41,12 +41,12 @@ public interface SequenceRepository extends JpaRepository<SequenceEntity, Long> 
                                        @Param("updateTime") LocalDateTime updateTime);
 
     /**
-     * Check if sequence exists and is active
+     * 检查序列是否存在且激活
      */
     boolean existsBySequenceNameAndIsActiveTrue(String sequenceName);
 
     /**
-     * Find all sequences by business type
+     * 根据业务类型查找所有序列
      */
     @Query("SELECT s FROM SequenceEntity s WHERE s.businessType = :businessType AND s.isActive = true")
     java.util.List<SequenceEntity> findByBusinessTypeAndActive(@Param("businessType") String businessType);

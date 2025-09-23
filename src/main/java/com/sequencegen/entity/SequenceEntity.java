@@ -8,7 +8,7 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Sequence entity for database storage
+ * 用于数据库存储的序列实体
  */
 @Entity
 @Table(name = "sequence_info", 

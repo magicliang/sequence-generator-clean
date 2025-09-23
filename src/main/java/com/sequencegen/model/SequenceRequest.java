@@ -10,7 +10,7 @@ import javax.validation.constraints.Min;
 import javax.validation.constraints.Max;
 
 /**
- * Sequence generation request
+ * 序列生成请求
  */
 @Data
 @Builder

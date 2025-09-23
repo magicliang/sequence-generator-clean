@@ -14,8 +14,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Database configuration for dual-database setup
- * Supports primary/secondary database failover
+ * 双数据库设置的数据库配置
+ * 支持主/备数据库故障转移
  */
 @Configuration
 public class DatabaseConfig {
@@ -58,7 +58,7 @@ public class DatabaseConfig {
     }
 
     /**
-     * Dynamic data source for database switching
+     * 用于数据库切换的动态数据源
      */
     public static class DynamicDataSource extends AbstractRoutingDataSource {
         

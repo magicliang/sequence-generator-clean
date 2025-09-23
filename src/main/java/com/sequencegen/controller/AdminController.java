@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Admin controller for system management
+ * 系统管理的管理员控制器
  */
 @Slf4j
 @RestController
@@ -27,7 +27,7 @@ public class AdminController {
     private BusinessTypeService businessTypeService;
 
     /**
-     * Get system status
+     * 获取系统状态
      */
     @GetMapping("/status")
     public ResponseEntity<Map<String, Object>> getSystemStatus() {
@@ -42,7 +42,7 @@ public class AdminController {
     }
 
     /**
-     * Switch database manually
+     * 手动切换数据库
      */
     @PostMapping("/switch-database")
     public ResponseEntity<Map<String, Object>> switchDatabase() {
@@ -61,7 +61,7 @@ public class AdminController {
     }
 
     /**
-     * Get business types configuration
+     * 获取业务类型配置
      */
     @GetMapping("/business-types")
     public ResponseEntity<List<BusinessType>> getBusinessTypes() {
@@ -69,7 +69,7 @@ public class AdminController {
     }
 
     /**
-     * Database health check
+     * 数据库健康检查
      */
     @GetMapping("/health/database")
     public ResponseEntity<Map<String, Boolean>> checkDatabaseHealth() {
